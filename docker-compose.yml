@@ -23,8 +23,7 @@ services:
     container_name: pipeline_generation_backend
     restart: unless-stopped
     env_file:
-      - path: ./.env
-        required: false
+      - ./.env
     environment:
       DB_HOST: postgres
       DB_PORT: 5432
@@ -50,8 +49,7 @@ services:
     container_name: pipeline_generation_frontend
     restart: unless-stopped
     env_file:
-      - path: ./.env
-        required: false
+      - ./.env
     environment:
       REACT_APP_API_BASE_URL: ${REACT_APP_API_BASE_URL:-http://localhost:8000}
       REACT_APP_WS_URL: ${REACT_APP_WS_URL:-ws://localhost:8000}
