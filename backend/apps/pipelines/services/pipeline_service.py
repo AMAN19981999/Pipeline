@@ -13,6 +13,7 @@ from django.db.models import Count, Prefetch
 
 from apps.pipelines.models import Pipeline, PipelineExecution, Task, TaskDependency, TaskExecution
 from apps.pipelines.services import utils
+from apps.pipelines.tasks import run_pipeline_execution_task
 from apps.pipelines.services.exceptions import (
     CycleDetectedException,
     DuplicateDependencyException,
@@ -79,7 +80,7 @@ class PipelineService:
     def start_execution(self, pipeline: Pipeline) -> PipelineExecution:
         engine = PipelineExecutionEngine()
         pipeline_execution = engine.create_execution(pipeline)
-        _background_executor.submit(self._run_execution, pipeline_execution.id)
+        run_pipeline_execution_task.delay(str(pipeline.id), str(pipeline_execution.id))
         return pipeline_execution
 
     def list_executions(

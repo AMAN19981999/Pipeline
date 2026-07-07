@@ -127,7 +127,16 @@ TASK_FAILURE_PROBABILITY = env.float("TASK_FAILURE_PROBABILITY", default=0.0)
 DEFAULT_TASK_DURATION = env.int("DEFAULT_TASK_DURATION", default=2)
 PIPELINE_RUN_WORKERS = env.int("PIPELINE_RUN_WORKERS", default=2)
 
-REDIS_URL = env("REDIS_URL", default="")
+REDIS_URL = env("REDIS_URL", default="redis://redis:6379/0").strip() or "redis://redis:6379/0"
+RABBITMQ_URL = env("RABBITMQ_URL", default="amqp://guest:guest@rabbitmq:5672//").strip() or "amqp://guest:guest@rabbitmq:5672//"
+
+CELERY_BROKER_URL = env("CELERY_BROKER_URL", default=RABBITMQ_URL).strip() or RABBITMQ_URL
+CELERY_RESULT_BACKEND = env("CELERY_RESULT_BACKEND", default=REDIS_URL).strip() or REDIS_URL
+CELERY_ACCEPT_CONTENT = ["json"]
+CELERY_TASK_SERIALIZER = "json"
+CELERY_RESULT_SERIALIZER = "json"
+CELERY_TIMEZONE = TIME_ZONE
+
 if REDIS_URL:
     CHANNEL_LAYERS = {
         "default": {
