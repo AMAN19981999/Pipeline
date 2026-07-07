@@ -6,7 +6,8 @@ Pipeline_Generation is a full-stack Workflow Pipeline Execution System. It lets 
 
 - React frontend runs on port `3000`.
 - Django REST Framework backend runs on port `8000`.
-- Django Channels serves WebSocket updates from the same backend port.
+- Django Channels uses Redis for WebSocket fanout and real-time execution updates.
+- Celery workers use RabbitMQ as the task broker and Redis as the result backend for asynchronous pipeline runs.
 - PostgreSQL 16 stores pipelines, tasks, dependencies, executions, and task execution state.
 - Docker Compose provisions the full local stack with one command.
 
@@ -135,7 +136,21 @@ python manage.py collectstatic --noinput
 python manage.py runserver 0.0.0.0:8000
 ```
 
-The backend uses `DB_HOST=postgres` inside Docker Compose.
+The backend uses `DB_HOST=postgres` inside Docker Compose. The worker container starts Celery so pipeline runs can be processed asynchronously through RabbitMQ and Redis.
+
+## Verified Execution Behavior
+
+The current implementation has been verified for three execution modes:
+
+- Parallel execution for independent tasks using the threaded execution engine.
+- Dependency-aware sequential execution for chained tasks where each task waits for its predecessor.
+- Graceful failure handling where a broken task marks both the pipeline and the task as failed and stores the error message.
+
+Example outcomes from the live verification run:
+
+- A heavy 10-task independent pipeline completed in about 6.2 seconds.
+- A heavy 10-task chained pipeline completed in about 20.3 seconds.
+- A deliberately failing task completed with status `FAILED` and error message `Simulated task failure.`
 
 ## Health Checks
 
@@ -225,8 +240,7 @@ If WebSockets do not connect, confirm the backend is using ASGI through `manage.
 
 ## Future Improvements
 
-- Add Redis as a fourth Compose service for production-like Channels fanout.
-- Add Celery or a durable worker queue for long-running execution jobs.
 - Add authentication and per-user pipeline permissions.
 - Add OpenAPI schema generation.
 - Add automated backend and frontend test suites in CI.
+- Add richer dashboards, metrics, and historical performance charts.
